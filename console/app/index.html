@@ -1,0 +1,70 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Campground Tickets</title>
+<style>
+:root{--g:#1f4d3a;--bg:#f6f3ec;--line:#ddd6c6}*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#1c2620;font:16px/1.45 system-ui,sans-serif}
+header{background:var(--g);color:#fff;padding:14px 20px}header h1{margin:0;font-size:20px}header small{opacity:.8}
+main{max-width:720px;margin:0 auto;padding:18px}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0;display:flex;justify-content:space-between;gap:12px;align-items:center}
+.card h2{margin:0;font-size:17px}.mut{color:#5d6b63;font-size:14px}
+button{font:inherit;background:var(--g);color:#fff;border:0;border-radius:8px;padding:8px 14px;cursor:pointer}button:disabled{background:#b9b9b0;cursor:not-allowed}
+label{display:block;margin:10px 0 4px;font-weight:600;font-size:14px}input{font:inherit;padding:8px;border:1px solid #bdb6a4;border-radius:8px;width:100%}
+.row{display:flex;gap:8px}.row input{flex:1}.err{color:#a3261b;font-size:14px;min-height:20px;margin-top:4px}
+table{width:100%;border-collapse:collapse;margin:14px 0}td{padding:5px 0;border-bottom:1px solid var(--line)}td:last-child{text-align:right}
+tr.total td{font-weight:700;border-bottom:0}.hidden{display:none}.ok{background:#e4f2e8;border:1px solid #9fcbad;border-radius:10px;padding:14px}
+</style></head><body>
+<header><h1>Campground Tickets</h1><small>Events at Hometown Campground (practice app for browser tests: made-up events, no real sales)</small></header>
+<main>
+<section id="list"></section>
+<section id="checkout" class="hidden">
+  <button id="back" data-testid="back" style="background:#6b7a70">Back to events</button>
+  <h2 id="co-title" data-testid="checkout-title"></h2>
+  <label for="qty">Number of tickets</label><input id="qty" data-testid="qty" type="number" value="1">
+  <div class="err" data-testid="qty-error" id="qty-error"></div>
+  <label for="code">Discount code</label><div class="row"><input id="code" data-testid="code" placeholder="Code"><button id="apply" data-testid="apply">Apply</button></div>
+  <div class="err" data-testid="code-message" id="code-message"></div>
+  <label for="email">Email</label><input id="email" data-testid="email" type="text" autocomplete="off">
+  <div class="err" data-testid="email-error" id="email-error"></div>
+  <table>
+    <tr><td>Tickets</td><td data-testid="subtotal" id="subtotal"></td></tr>
+    <tr><td>Discount</td><td data-testid="discount" id="discount"></td></tr>
+    <tr><td>Service fees</td><td data-testid="fees" id="fees"></td></tr>
+    <tr class="total"><td>Total</td><td data-testid="total" id="total"></td></tr>
+  </table>
+  <button id="pay" data-testid="checkout">Checkout</button>
+</section>
+<section id="done" class="hidden"><div class="ok"><h2 style="margin-top:0" data-testid="confirm-title">Order confirmed</h2>
+  <p data-testid="order-number" id="order-number"></p><p data-testid="confirm-summary" id="confirm-summary"></p><p data-testid="confirm-total" id="confirm-total"></p></div>
+  <p><button id="again" data-testid="again">Back to events</button></p></section>
+</main>
+<script>
+// Practice app. A hidden "bugs" list in the URL (?bugs=fee,limit,...) switches on deliberate defects for the bug hunt.
+const BUGS = new URLSearchParams(location.search).get('bugs')?.split(',') || [];
+const FEE = 2.5, LIMIT = 6, CODE = 'CAMP10';
+const events = [{id:'movie',name:'Movie Night at the Lake',price:12,left:20},{id:'bonfire',name:"Bonfire & S'mores",price:8,left:30},{id:'trivia',name:'Trivia at the Pavilion',price:10,left:0}];
+const $=id=>document.getElementById(id), money=n=>'$'+n.toFixed(2);
+let cur=null, applied=0, orderNo=1000;
+function renderList(){$('list').innerHTML=events.map(e=>`<div class="card" data-testid="event-${e.id}"><div><h2>${e.name}</h2><div class="mut">${money(e.price)} per ticket · <span data-testid="left-${e.id}">${e.left>0?e.left+' left':'Sold out'}</span></div></div><button data-testid="buy-${e.id}" ${e.left>0?'':'disabled'}>${e.left>0?'Buy':'Sold out'}</button></div>`).join('');
+  events.forEach(e=>{const b=document.querySelector(`[data-testid="buy-${e.id}"]`);b.onclick=()=>openCheckout(e);});}
+function show(id){['list','checkout','done'].forEach(s=>$(s).classList.toggle('hidden',s!==id));}
+function openCheckout(e){cur=e;applied=0;$('co-title').textContent=e.name;$('qty').value=1;$('code').value='';$('email').value='';['qty-error','code-message','email-error'].forEach(i=>$(i).textContent='');recalc();show('checkout');}
+function qty(){return parseInt($('qty').value,10)}
+function recalc(){const q=qty(),max=BUGS.includes('limit')?LIMIT+1:LIMIT;let bad=!(q>=1);
+  $('qty-error').textContent=q>max?`Limit is ${LIMIT} tickets per order`:'';bad=bad||q>max;
+  const n=q>=1?q:0, sub=n*cur.price, disc=applied*0.10*sub, fees=BUGS.includes('fee')?(n?FEE:0):n*FEE;
+  $('subtotal').textContent=money(sub);$('discount').textContent=applied?'-'+money(disc):money(0);$('fees').textContent=money(fees);$('total').textContent=money(sub-disc+fees);
+  $('pay').disabled=bad;}
+$('qty').oninput=recalc;
+$('apply').onclick=()=>{const c=$('code').value.trim().toUpperCase();
+  if(c!==CODE){$('code-message').textContent='Unknown code';return;}
+  if(applied&&!BUGS.includes('code')){$('code-message').textContent='Code already applied';return;}
+  applied=applied+1; if(!BUGS.includes('code'))applied=1; $('code-message').textContent='Code applied: 10% off tickets';recalc();};
+$('pay').onclick=()=>{const em=$('email').value.trim();
+  const ok=BUGS.includes('email')?/^[^@\s]+@[^@\s]+$/.test(em):/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em);
+  if(!ok){$('email-error').textContent='Enter a valid email';return;}
+  $('email-error').textContent='';const q=qty();if(!BUGS.includes('remaining'))cur.left-=q;
+  orderNo++;$('order-number').textContent='Order number: CT-'+orderNo;$('confirm-summary').textContent=`${q} ticket${q>1?'s':''} to ${cur.name} for ${em}`;$('confirm-total').textContent='Total paid: '+$('total').textContent;
+  show('done');};
+$('back').onclick=()=>{renderList();show('list')};$('again').onclick=()=>{renderList();show('list')};
+renderList();
+</script></body></html>

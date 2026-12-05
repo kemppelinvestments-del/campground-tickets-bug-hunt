@@ -1,0 +1,35 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bug bounty scoreboard: Playwright tests for Campground Tickets</title>
+<style>
+:root{--ink:#1c2620;--g:#1f4d3a;--bg:#f6f3ec;--line:#ddd6c6;--bad:#a3261b;--ok:#1f7a4d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+main{max-width:1020px;margin:0 auto;padding:26px 18px 60px}.eye{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--g);font-weight:700}
+h1{margin:4px 0 6px;font-size:30px}h2{margin:30px 0 8px;font-size:20px}.mut{color:#5d6b63;font-size:13.5px}
+.hero{display:flex;gap:16px;flex-wrap:wrap;margin:14px 0}.big{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 20px;min-width:200px}
+.big b{display:block;font-size:40px;line-height:1.1;color:var(--ok)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;overflow:hidden}
+.tag{display:inline-block;font-size:12px;font-weight:700;border-radius:99px;padding:2px 9px}.caught{background:#e0f2e7;color:#14532d}.missed{background:#fbe4e2;color:#7f1d1d}
+.card h3{margin:8px 0 4px;font-size:16px}.card img{width:100%;border:1px solid var(--line);border-radius:8px;margin-top:8px}
+code{font:12.5px ui-monospace,Menlo,monospace;background:#efeadb;padding:1px 5px;border-radius:4px}
+.err{font:12px ui-monospace,Menlo,monospace;color:var(--bad);background:#fdf3f2;padding:6px 8px;border-radius:6px;margin-top:6px;word-break:break-word}
+ul.t{margin:6px 0 0;padding-left:18px}.warn{background:#fff7e0;border:1px solid #f0d78a;border-radius:8px;padding:8px 12px;font-size:13.5px}
+a{color:var(--g)}
+</style></head><body><main>
+<div class="eye">Playwright · bug bounty · practice app</div>
+<h1>I caught 5 of 5 hidden bugs with 0 broken tests</h1>
+<p>Campground Tickets is a small ticket page I wrote with a seven-rule <a href="SPEC.md">spec</a>. Five bugs can be switched on, one at a time. I wrote 12 Playwright tests from the spec, and the bounty runner runs the suite once per bug and once on the correct app.</p>
+<p class="warn"><b>Read this first.</b> This is my own practice app, not the Handshake starter (that download needs a login), so the bugs and the scoring script are mine too. The events and sales are made up; nothing is for sale. Screenshots are taken by Playwright when a test fails.</p>
+<div class="hero" id="hero"></div>
+<h2>Bugs and the tests that caught them</h2><div class="grid" id="bugs"></div>
+<h2>All 12 tests</h2><ul class="t" id="tests"></ul>
+<h2>Try it yourself</h2>
+<p>The app: <a href="app/">correct version</a> · <a href="app/?bugs=fee">fee bug</a> · <a href="app/?bugs=limit">limit bug</a> · <a href="app/?bugs=code">code bug</a> · <a href="app/?bugs=email">email bug</a> · <a href="app/?bugs=remaining">remaining bug</a>. The bug list is in the URL, so a visitor can see them. Source, spec, tests and runner: <a href="https://github.com/kemppelinvestments-del/campground-tickets-bug-hunt">github.com/kemppelinvestments-del/campground-tickets-bug-hunt</a>.</p>
+<p class="mut" id="gen"></p>
+</main><script src="scoreboard.js"></script><script>
+const B=window.BOARD,$=id=>document.getElementById(id);
+$('hero').innerHTML=`<div class="big"><b>${B.score}/${B.bugs.length}</b>bugs caught</div><div class="big"><b style="color:${B.broken.length?'#a3261b':'#1f7a4d'}">${B.broken.length}</b>broken tests</div><div class="big"><b>${B.total}</b>tests written</div>`;
+$('bugs').innerHTML=B.bugs.map(b=>`<div class="card"><span class="tag ${b.caught?'caught':'missed'}">${b.caught?'Caught':'Missed'}</span> <span class="mut">Rule ${b.rule}</span><h3>${b.name}</h3><div class="mut">${b.what}</div><div style="margin-top:6px"><b>Caught by:</b><ul class="t">${b.caughtBy.map(c=>`<li>${c.title}</li>`).join('')}</ul></div><div class="err">${(b.caughtBy[0]||{}).error||''}</div>${b.shot?`<img src="${b.shot}" alt="Screenshot of the failing page for ${b.name}">`:''}</div>`).join('');
+$('tests').innerHTML=B.tests.map(t=>`<li>${t}</li>`).join('');
+$('gen').textContent='Scoreboard generated '+new Date(B.generated).toLocaleString('en-US',{timeZone:'America/New_York',dateStyle:'medium',timeStyle:'short'})+' ET.';
+</script></body></html>
